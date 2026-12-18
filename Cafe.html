@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Cafe Management System</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #fff3df;
+    text-align: center;
+    color: #4b2415;
+}
+
+.container {
+    width: 650px;
+    margin: 30px auto;
+    background: white;
+    padding: 25px;
+    border: 2px solid brown;
+    border-radius: 15px;
+}
+
+button {
+    background: brown;
+    color: white;
+    padding: 10px 18px;
+    margin: 7px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+input, select {
+    padding: 10px;
+    margin: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid brown;
+    padding: 10px;
+}
+
+.food {
+    display: inline-block;
+    border: 1px solid brown;
+    padding: 15px;
+    margin: 8px;
+    width: 150px;
+    border-radius: 10px;
+}
+
+.receipt {
+    background: #fff3df;
+    padding: 20px;
+    border: 2px dashed brown;
+}
+
+#menu, #cart, #payment, #bill, #tracking {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Cafe Management System</h1>
+
+<div id="login">
+<h2>Customer Login</h2>
+
+<input type="text" id="username" placeholder="Username"><br>
+
+<input type="password" id="password" placeholder="Password"><br>
+
+<button onclick="login()">Login</button>
+
+<p id="error"></p>
+</div>
+
+<div id="menu">
+
+<h2>Cafe Menu</h2>
+
+<div class="food">
+<h3>Coffee</h3>
+<p>Rs.50</p>
+<button onclick="addCart('Coffee',50)">Add to Cart</button>
+</div>
+
+<div class="food">
+<h3>Pizza</h3>
+<p>Rs.150</p>
+<button onclick="addCart('Pizza',150)">Add to Cart</button>
+</div>
+
+<div class="food">
+<h3>Burger</h3>
+<p>Rs.100</p>
+<button onclick="addCart('Burger',100)">Add to Cart</button>
+</div>
+
+<div class="food">
+<h3>Sandwich</h3>
+<p>Rs.80</p>
+<button onclick="addCart('Sandwich',80)">Add to Cart</button>
+</div>
+
+<br>
+
+<button onclick="showCart()">View Cart</button>
+</div>
+
+<div id="cart">
+
+<h2>Shopping Cart</h2>
+
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Price</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="cartItems"></tbody>
+</table>
+
+<p id="subtotal"></p>
+
+<input type="text" id="coupon" placeholder="Coupon Code">
+
+<button onclick="applyCoupon()">Apply Coupon</button>
+
+<p id="discount"></p>
+<p id="gst"></p>
+<h3 id="total"></h3>
+
+<button onclick="goPayment()">Proceed to Payment</button>
+<button onclick="backMenu()">Back to Menu</button>
+
+</div>
+
+<div id="payment">
+
+<h2>Payment Gateway Demo</h2>
+
+<select id="method">
+<option value="">Select Payment</option>
+<option value="Cash">Cash</option>
+<option value="GPay">Google Pay / UPI</option>
+<option value="Card">Debit / Credit Card</option>
+</select>
+
+<div id="upi" style="display:none">
+
+<h3>UPI Payment</h3>
+<p>Demo UPI ID: cafe@upi</p>
+<p>Demo QR Payment</p>
+
+<button onclick="pay()">Simulate Payment Success</button>
+</div>
+
+<div id="cash" style="display:none">
+
+<h3>Cash Payment</h3>
+<p>Pay at Cafe Counter</p>
+
+<button onclick="pay()">Confirm Cash Order</button>
+</div>
+
+<div id="card" style="display:none">
+
+<h3>Card Payment Demo</h3>
+
+<input type="text" id="cardname" placeholder="Card Holder Name"><br>
+<input type="text" id="cardnumber" placeholder="Demo Card Number"><br>
+
+<button onclick="pay()">Simulate Card Payment</button>
+</div>
+
+<p id="payStatus"></p>
+
+<button onclick="backCart()">Back to Cart</button>
+</div>
+
+<div id="bill">
+
+<h2>Digital Bill</h2>
+
+<div class="receipt">
+
+<h3>Cafe Receipt</h3>
+
+<p id="billItems"></p>
+<p id="billSubtotal"></p>
+<p id="billDiscount"></p>
+<p id="billGST"></p>
+
+<h3 id="billTotal"></h3>
+
+<p id="billPayment"></p>
+<p id="billTxn"></p>
+<p id="billPoints"></p>
+
+<h3>Thank You! Visit Again</h3>
+
+</div>
+
+<button onclick="trackOrder()">Track Order</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div id="tracking">
+
+<h2>Order Tracking</h2>
+
+<h3 id="orderStatus">Order Placed</h3>
+
+<button onclick="changeStatus()">Update Order Status</button>
+<button onclick="logout()">Logout</button>
+
+</div>
+
+</div>
+
+<script>
+
+var cart = {};
+var subtotal = 0;
+var discount = 0;
+var gst = 0;
+var total = 0;
+var points = 0;
+var paymentMethod = "";
+var orderStep = 0;
+
+function login() {
+
+var u = document.getElementById("username").value;
+var p = document.getElementById("password").value;
+
+if(u == "admin" && p == "1234") {
+
+document.getElementById("login").style.display = "none";
+document.getElementById("menu").style.display = "block";
+
+}
+else {
+document.getElementById("error").innerHTML = "Invalid Login";
+}
+
+}
+
+function addCart(item, price) {
+
+if(cart[item]) {
+cart[item].qty++;
+}
+else {
+cart[item] = {price:price,qty:1};
+}
+
+alert(item + " Added to Cart");
+
+}
+
+function showCart() {
+
+document.getElementById("menu").style.display = "none";
+document.getElementById("cart").style.display = "block";
+
+displayCart();
+
+}
+
+function displayCart() {
+
+var rows = "";
+subtotal = 0;
+
+for(var item in cart) {
+
+var amount = cart[item].qty * cart[item].price;
+
+subtotal += amount;
+
+rows += "<tr><td>"+item+"</td>";
+rows += "<td>"+cart[item].qty+"</td>";
+rows += "<td>"+amount+"</td>";
+rows += "<td><button onclick=\"removeItem('"+item+"')\">Remove</button></td></tr>";
+
+}
+
+document.getElementById("cartItems").innerHTML = rows;
+
+discount = 0;
+
+document.getElementById("discount").innerHTML = "Discount: Rs.0";
+
+document.getElementById("subtotal").innerHTML = "Subtotal: Rs."+subtotal;
+
+calculate();
+
+}
+
+function removeItem(item) {
+
+delete cart[item];
+
+displayCart();
+
+}
+
+function applyCoupon() {
+
+var code = document.getElementById("coupon").value;
+
+if(code == "CAFE10" && subtotal > 0) {
+
+discount = subtotal * 0.10;
+
+document.getElementById("discount").innerHTML = "Coupon Applied! Discount: Rs."+discount;
+
+}
+else {
+
+discount = 0;
+
+document.getElementById("discount").innerHTML = "Invalid Coupon";
+
+}
+
+calculate();
+
+}
+
+function calculate() {
+
+gst = (subtotal - discount) * 0.05;
+
+total = subtotal - discount + gst;
+
+document.getElementById("gst").innerHTML = "GST (5%): Rs."+gst;
+
+document.getElementById("total").innerHTML = "Grand Total: Rs."+total;
+
+}
+
+function goPayment() {
+
+if(subtotal == 0) {
+
+alert("Cart is Empty");
+return;
+
+}
+
+document.getElementById("cart").style.display = "none";
+document.getElementById("payment").style.display = "block";
+
+}
+
+function backCart() {
+
+document.getElementById("payment").style.display = "none";
+document.getElementById("cart").style.display = "block";
+
+}
+
+document.getElementById("method").onchange = function() {
+
+var m = this.value;
+
+document.getElementById("upi").style.display = m == "GPay" ? "block" : "none";
+
+document.getElementById("cash").style.display = m == "Cash" ? "block" : "none";
+
+document.getElementById("card").style.display = m == "Card" ? "block" : "none";
+
+};
+
+function pay() {
+
+paymentMethod = document.getElementById("method").value;
+
+if(paymentMethod == "") {
+alert("Select Payment Method");
+return;
+}
+
+if(paymentMethod == "Card") {
+
+var n = document.getElementById("cardname").value;
+var c = document.getElementById("cardnumber").value;
+
+if(n == "" || c == "") {
+alert("Enter Demo Card Details");
+return;
+}
+
+}
+
+points = Math.floor(total / 10);
+
+document.getElementById("payment").style.display = "none";
+document.getElementById("bill").style.display = "block";
+
+var items = "";
+
+for(var item in cart) {
+
+items += item + " x " + cart[item].qty + " = Rs." + (cart[item].qty * cart[item].price) + "<br>";
+
+}
+
+document.getElementById("billItems").innerHTML = items;
+
+document.getElementById("billSubtotal").innerHTML = "Subtotal: Rs."+subtotal;
+
+document.getElementById("billDiscount").innerHTML = "Discount: Rs."+discount;
+
+document.getElementById("billGST").innerHTML = "GST: Rs."+gst;
+
+document.getElementById("billTotal").innerHTML = "Grand Total: Rs."+total;
+
+document.getElementById("billPayment").innerHTML = "Payment Method: "+paymentMethod;
+
+document.getElementById("billTxn").innerHTML = "Payment Status: "+(paymentMethod == "Cash" ? "Pay at Counter" : "Demo Payment Successful");
+
+document.getElementById("billPoints").innerHTML = "Loyalty Points Earned: "+points;
+
+}
+
+function trackOrder() {
+
+document.getElementById("bill").style.display = "none";
+document.getElementById("tracking").style.display = "block";
+
+}
+
+function changeStatus() {
+
+orderStep++;
+
+if(orderStep == 1) {
+document.getElementById("orderStatus").innerHTML = "Preparing";
+}
+else if(orderStep == 2) {
+document.getElementById("orderStatus").innerHTML = "Ready for Pickup";
+}
+else {
+document.getElementById("orderStatus").innerHTML = "Order Completed";
+}
+
+}
+
+function backMenu() {
+
+document.getElementById("cart").style.display = "none";
+document.getElementById("menu").style.display = "block";
+
+}
+
+function logout() {
+
+cart = {};
+
+document.getElementById("login").style.display = "block";
+document.getElementById("menu").style.display = "none";
+document.getElementById("cart").style.display = "none";
+document.getElementById("payment").style.display = "none";
+document.getElementById("bill").style.display = "none";
+document.getElementById("tracking").style.display = "none";
+
+}
+
+</script>
+
+</body>
+</html>
